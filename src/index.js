@@ -26,15 +26,15 @@ async function seedEnvAccountIfNeeded() {
       name = me.name || username;
     }
     const existing = await getAccount(accountId);
-    if (!existing || !existing.accessToken) {
+    if (!existing || existing.accessToken !== IG_ACCESS_TOKEN) {
       await saveAccount({
         accountId,
-        username,
-        name,
+        username: username || existing?.username || "",
+        name: name || existing?.name || username || "",
         accessToken: IG_ACCESS_TOKEN,
         loginMode: IG_LOGIN_MODE,
       });
-      pushWebLog(`[SEED] Loaded Instagram account @${username || accountId} from environment`);
+      pushWebLog(`[SEED] Synced Instagram account @${username || accountId} token from environment`);
     }
   } catch (err) {
     pushWebLog(`[SEED] Could not verify IG_ACCESS_TOKEN on startup: ${err?.message || err}`);

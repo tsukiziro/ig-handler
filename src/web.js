@@ -466,13 +466,24 @@ export function createServer() {
         res.writeHead(200, { "Content-Type": "text/plain" });
         res.end("EVENT_RECEIVED");
 
-        if (payload.object === "instagram" && Array.isArray(payload.entry)) {
-          for (const entry of payload.entry) {
+        const entries = Array.isArray(payload.entry) ? payload.entry : [];
+        pushWebLog(`[WEBHOOK] Verified event object=${payload.object || "unknown"} entries=${entries.length}`);
+
+        if ((payload.object === "instagram" || payload.object === "page") && entries.length > 0) {
+          for (const entry of entries) {
             const events = Array.isArray(entry.messaging) ? entry.messaging : [];
+            if (events.length === 0) {
+              pushWebLog(`[WEBHOOK] Entry id=${entry?.id || "?"} had no messaging events (changes=${Array.isArray(entry.changes) ? entry.changes.length : 0})`);
+            }
             for (const ev of events) {
-              handleIncomingWebhookEvent(ev, pushWebLog).catch((err) => {
-                pushWebLog(`[IG] Error handling DM event: ${err?.message || err}`);
-              });
+              pushWebLog(`[WEBHOOK] DM event recipient=${ev?.recipient?.id || "?"} sender=${ev?.sender?.id || "?"} echo=${Boolean(ev?.message?.is_echo)} hasText=${Boolean(ev?.message?.text)}`);
+              handleIncomingWebhookEvent(ev, pushWebLog)
+                .then((result) => {
+                  if (result?.ignored) pushWebLog(`[IG] Ignored DM reason=${result.ignored}`);
+                })
+                .catch((err) => {
+                  pushWebLog(`[IG] Error handling DM event: ${err?.message || err}`);
+                });
             }
           }
         }
