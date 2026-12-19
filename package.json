@@ -1,0 +1,18 @@
+{
+  "name": "jaid-maiden-instagram",
+  "version": "1.0.0",
+  "description": "Jaid Maiden — Ban-safe Official Instagram Messaging API AI DM Guard & Secretary Bot powered by Meta Graph API, Groq, Gemini, and MongoDB",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test src/ig.test.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "dotenv": "^18.0.10",
+    "groq-sdk": "^1.6.0",
+    "mongodb": "^7.10.0"
+  }
+}
+
