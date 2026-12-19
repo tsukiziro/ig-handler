@@ -10,7 +10,7 @@ import {
   PORT,
 } from "./config.js";
 import { getAccount, initDb, isMongoConnected, listAccounts, saveAccount } from "./db.js";
-import { getMeProfile } from "./igApi.js";
+import { ensureWebhookSubscription, getMeProfile, getWebhookSubscriptionStatus } from "./igApi.js";
 import { createServer, pushWebLog } from "./web.js";
 
 async function seedEnvAccountIfNeeded() {
@@ -53,6 +53,18 @@ async function main() {
 
   const accounts = await listAccounts();
   pushWebLog(`[BOOT] ${BOT_NAME} (Official Instagram API, mode=${IG_LOGIN_MODE}) — ${accounts.length} account(s) loaded`);
+
+  for (const acc of accounts) {
+    if (!acc.accessToken) continue;
+    try {
+      const subRes = await ensureWebhookSubscription(acc.accountId, acc.accessToken);
+      pushWebLog(`[WEBHOOK-SUB] @${acc.username || acc.accountId} subscribed_apps POST: ${JSON.stringify(subRes)}`);
+      const statusRes = await getWebhookSubscriptionStatus(acc.accountId, acc.accessToken);
+      pushWebLog(`[WEBHOOK-SUB] @${acc.username || acc.accountId} active subs: ${JSON.stringify(statusRes)}`);
+    } catch (err) {
+      pushWebLog(`[WEBHOOK-SUB] @${acc.username || acc.accountId} error: ${err?.message || err}`);
+    }
+  }
 
   if (!IG_APP_ID || !IG_APP_SECRET || !IG_VERIFY_TOKEN) {
     pushWebLog("[WARN] Set IG_APP_ID, IG_APP_SECRET, and IG_VERIFY_TOKEN in .env / Render before enabling Meta webhooks");

@@ -215,3 +215,32 @@ export async function sendTextMessage(recipientId, text, accessToken, accountId 
   return data;
 }
 
+/**
+ * Subscribe this Instagram account to webhook events (messages) via Graph API.
+ * Logs the exact Meta response so missing permissions or stale subscriptions show immediately.
+ */
+export async function ensureWebhookSubscription(accountId, accessToken) {
+  const url = `${IG_API_BASE}/${encodeURIComponent(accountId)}/subscribed_apps?subscribed_fields=messages`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error?.message || `subscribed_apps HTTP ${res.status}`);
+  }
+  return data;
+}
+
+export async function getWebhookSubscriptionStatus(accountId, accessToken) {
+  const url = `${IG_API_BASE}/${encodeURIComponent(accountId)}/subscribed_apps`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error?.message || `GET subscribed_apps HTTP ${res.status}`);
+  }
+  return data;
+}
+
