@@ -471,11 +471,24 @@ export function createServer() {
 
         if ((payload.object === "instagram" || payload.object === "page") && entries.length > 0) {
           for (const entry of entries) {
-            const events = Array.isArray(entry.messaging) ? entry.messaging : [];
-            if (events.length === 0) {
+            const messagingEvents = Array.isArray(entry.messaging) ? [...entry.messaging] : [];
+
+            // Support Meta's newer Instagram webhook format (entry.changes[] with field === "messages")
+            if (Array.isArray(entry.changes)) {
+              for (const change of entry.changes) {
+                if (change?.field === "messages" && change?.value) {
+                  messagingEvents.push(change.value);
+                } else {
+                  pushWebLog(`[WEBHOOK] Non-message change field=${change?.field || "unknown"}`);
+                }
+              }
+            }
+
+            if (messagingEvents.length === 0) {
               pushWebLog(`[WEBHOOK] Entry id=${entry?.id || "?"} had no messaging events (changes=${Array.isArray(entry.changes) ? entry.changes.length : 0})`);
             }
-            for (const ev of events) {
+
+            for (const ev of messagingEvents) {
               pushWebLog(`[WEBHOOK] DM event recipient=${ev?.recipient?.id || "?"} sender=${ev?.sender?.id || "?"} echo=${Boolean(ev?.message?.is_echo)} hasText=${Boolean(ev?.message?.text)}`);
               handleIncomingWebhookEvent(ev, pushWebLog)
                 .then((result) => {
